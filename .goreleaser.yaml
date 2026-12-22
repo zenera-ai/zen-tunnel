@@ -1,0 +1,76 @@
+version: 2
+project_name: zen-tunnel
+
+before:
+  hooks:
+    - go mod tidy
+    - go test ./...
+
+builds:
+  - main: .
+    binary: zen-tunnel
+    env: [CGO_ENABLED=0]
+    goos: [darwin, linux, windows]
+    goarch: [amd64, arm64]
+    flags: [-trimpath]
+    ldflags: ["-s -w -X main.version={{ .Version }}"]
+
+archives:
+  - formats: [tar.gz]
+    format_overrides:
+      - goos: windows
+        formats: [zip]
+    files: [LICENSE, README.md]
+
+checksum:
+  name_template: checksums.txt
+
+# Homebrew formula with a service, so `brew services start zen-tunnel` keeps it running.
+brews:
+  - name: zen-tunnel
+    repository:
+      owner: zenera-ai
+      name: homebrew-tap
+      token: "{{ .Env.TAP_GITHUB_TOKEN }}"
+    homepage: https://github.com/zenera-ai/zen-tunnel
+    description: Connect databases in your network to Zenera agents (outbound HTTPS only)
+    license: Apache-2.0
+    install: |
+      bin.install "zen-tunnel"
+    service: |
+      run [opt_bin/"zen-tunnel", "run"]
+      keep_alive true
+      log_path var/"log/zen-tunnel.log"
+      error_log_path var/"log/zen-tunnel.log"
+    test: |
+      system "#{bin}/zen-tunnel", "version"
+
+scoops:
+  - name: zen-tunnel
+    repository:
+      owner: zenera-ai
+      name: scoop-bucket
+      token: "{{ .Env.TAP_GITHUB_TOKEN }}"
+    homepage: https://github.com/zenera-ai/zen-tunnel
+    description: Connect databases in your network to Zenera agents (outbound HTTPS only)
+    license: Apache-2.0
+
+nfpms:
+  - package_name: zen-tunnel
+    vendor: Zenera
+    homepage: https://github.com/zenera-ai/zen-tunnel
+    maintainer: Zenera <support@zenera.ai>
+    description: Connect databases in your network to Zenera agents (outbound HTTPS only)
+    license: Apache-2.0
+    formats: [deb, rpm]
+
+dockers_v2:
+  - images: [ghcr.io/zenera-ai/zen-tunnel]
+    tags: ["{{ .Version }}", latest]
+    dockerfile: Dockerfile
+    platforms: [linux/amd64, linux/arm64]
+
+release:
+  github:
+    owner: zenera-ai
+    name: zen-tunnel
